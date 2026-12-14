@@ -1,11 +1,12 @@
 # Multi-Genre Book Cover Scraper & Image Processing Suite
 
-An enterprise-grade, highly resilient multi-module application that combines three laboratory assignments:
+An enterprise-grade, highly resilient multi-module application that combines four laboratory assignments:
 1. **Web Scraping (Lab No. 2):** Systematically crawls book categories to extract thumbnail cover illustrations from the Books to Scrape sandbox network.
 2. **Image Processing (Lab No. 3, Variant 1):** Applies a sequence of multi-dimensional array transformations (crop, rotate, overlay) to the collected images using NumPy and OpenCV.
 3. **Data Analysis (Lab No. 4, Variant 1):** Analyzes the scraped images using Pandas, calculating image heights and generating histograms.
+4. **Dataset GUI (Lab No. 5, Variant 1):** Browses the very same dataset in a PyQt5 window, pulling every record through the Lab No. 2 iterator and rendering it with `QPixmap` without deformation.
 
-The architecture strictly adheres to programmatic decoupling rules, containing isolated components for network operations, cross-platform file sanitization, precise dataset indexing, standalone image-processing routines, and data analysis pipelines.
+The architecture strictly adheres to programmatic decoupling rules, containing isolated components for network operations, cross-platform file sanitization, precise dataset indexing, standalone image-processing routines, data analysis pipelines, and a Qt presentation layer that owns no dataset logic of its own.
 
 ## 🌟 Key Features
 
@@ -26,6 +27,13 @@ The architecture strictly adheres to programmatic decoupling rules, containing i
 *   **Sorting & Filtering:** Provides native Pandas sorting and custom filtering logic.
 *   **Histogram Visualization:** Generates and saves a labeled Matplotlib histogram of the image height distribution.
 
+**GUI Subsystem (Lab No. 5, Variant 1)**
+*   **Iterator-Driven Browsing:** Every forward step calls `next()` on the Lab No. 2 `CoverPathIterator`, so the GUI never re-implements dataset traversal.
+*   **Proportional Rendering:** Images are drawn with `QPixmap` at 100% or scaled down with `Qt.KeepAspectRatio`, never stretched; a toggle restores exact 1:1 pixels.
+*   **Backwards Navigation:** The navigator caches visited records, so Previous and Restart work without re-reading the annotation file from the start of the walk.
+*   **Portable Path Resolution:** Stale absolute paths from the scraping machine fall back to the relative path and to the file name next to the CSV.
+*   **Degrade, Don't Crash:** Missing or undecodable covers render as an inline message plus a status-bar hint instead of an exception.
+
 ## 📁 Repository Structure
 
 ```text
@@ -35,7 +43,11 @@ The architecture strictly adheres to programmatic decoupling rules, containing i
 ├── iterator.py         # Custom sequence class validating structural integrity of Lab 2 CSV output
 ├── image_processor.py  # Image transformations: crop (1), rotate (4), semi-transparent overlay (10)
 ├── visualizer.py       # Terminal rendering via term-image for processed images
+├── navigator.py        # History-aware wrapper around CoverPathIterator (back/forward, path fallback)
+├── main_window.py      # PyQt5 GUI entry point for Lab 5 (Variant 1)
 ├── clean.py            # Utility script to remove generated artifacts (caches, outputs)
+├── info/               # Laboratory assignments and formatting guide
+├── docs/               # Screenshots referenced by this README
 └── requirements.txt    # External package installation dependencies manifest
 ```
 
@@ -44,6 +56,8 @@ The architecture strictly adheres to programmatic decoupling rules, containing i
 ### Prerequisites
 
 This application requires Python 3.10 or higher. Ensure the package installer manager tool `pip` is available.
+
+`PyQt5` is installed from `requirements.txt` and is only needed by the Lab No. 5 interface; the Lab No. 2-4 entry points run without it. The GUI was verified against PyQt5 5.15.11 / Qt 5.15.14.
 
 ### Installation
 
@@ -98,6 +112,25 @@ python analyzer.py \
   --output_plot "histogram.png" \
   --min_height 150
 ```
+
+### Stage 4 — Browse the Dataset (Lab No. 5, Variant 1)
+Launch `main_window.py`. It looks for `covers_annotation.csv` in the working directory, or accepts an explicit path.
+
+```bash
+python main_window.py --annotation "covers_annotation.csv"
+```
+
+![Lab No. 5 window](docs/lab5_window.png)
+
+The window offers two ways to pick the dataset, matching the file-based design of the Lab No. 2 iterator:
+
+*   **File → Open annotation…** (`Ctrl+O`) — select the annotation CSV itself.
+*   **File → Open dataset folder…** (`Ctrl+Shift+O`) — select the directory that contains `covers_annotation.csv`.
+*   Dragging either the CSV or its folder onto the window works as well.
+
+Navigation: **Next ▶** (`Right` / `Space`) pulls the following record from `CoverPathIterator` and paints it, **◀ Previous** (`Left`) walks back through the records already visited, **⟲ Restart** (`Ctrl+R`) rebuilds the iterator from disk. Running past the last record asks whether to start over.
+
+Presentation follows Variant 1: the cover is drawn at its original size, and only when it is larger than the viewport is it scaled down with `Qt.KeepAspectRatio` — the proportions are never distorted. **Fit to window** (default) enables that down-scaling, **View → Actual size** (`Ctrl+0`) restores exact 1:1 pixels with scrollbars. The header reports the record index and how many records the iterator has produced; the status bar shows the resolved file path.
 
 ## 🧹 Cleanup Utility
 
