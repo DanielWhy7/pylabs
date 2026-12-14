@@ -44,29 +44,38 @@ def show_comparison(
             if None, the result array is written to a temp file
   :param show_in_terminal: if True, render the result using term-image
   """
-  ## fig, axes = plt.subplots(1, 2, figsize=(14, 7))
-
-  ## axes[0].imshow(cv2.cvtColor(original, cv2.COLOR_BGR2RGB))
-  ## axes[0].set_title(f"Original image ({original.shape[1]}x{original.shape[0]})")
-  ## axes[0].axis("off")
-
-  ## axes[1].imshow(cv2.cvtColor(result, cv2.COLOR_BGR2RGB))
-  ## axes[1].set_title(
-  ##   f"Result: crop + rotate + overlay ({result.shape[1]}x{result.shape[0]})"
-  ## )
-  ## axes[1].axis("off")
-
-  ## fig.tight_layout()
-  ## fig.savefig(save_path, dpi=120)
-  ## plt.show()
+  _save_comparison_figure(original, result, save_path)
 
   if not show_in_terminal:
     return
 
   if result_path is None:
-    import tempfile, os
+    import tempfile
+    import os
+
     fd, result_path = tempfile.mkstemp(suffix=".png")
     os.close(fd)
     cv2.imwrite(result_path, result)
 
   _show_in_terminal(result_path)
+
+
+def _save_comparison_figure(
+  original: np.ndarray, result: np.ndarray, save_path: str
+) -> None:
+  """
+  Writes the original and the result side by side to save_path.
+  :param original: original image in BGR
+  :param result: processed image in BGR
+  :param save_path: destination path for the figure
+  """
+  fig, axes = plt.subplots(1, 2, figsize=(14, 7))
+  axes[0].imshow(cv2.cvtColor(original, cv2.COLOR_BGR2RGB))
+  axes[0].set_title(f"Original ({original.shape[1]}x{original.shape[0]})")
+  axes[0].axis("off")
+  axes[1].imshow(cv2.cvtColor(result, cv2.COLOR_BGR2RGB))
+  axes[1].set_title(f"Result ({result.shape[1]}x{result.shape[0]})")
+  axes[1].axis("off")
+  fig.tight_layout()
+  fig.savefig(save_path, dpi=120)
+  plt.close(fig)
