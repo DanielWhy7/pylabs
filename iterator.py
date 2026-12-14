@@ -1,6 +1,6 @@
 import csv
 import os
-from typing import Iterator, Dict, Any, List
+from typing import Any, Dict, List
 
 class CoverPathIterator:
   """
@@ -34,18 +34,42 @@ class CoverPathIterator:
   def __next__(self) -> Dict[str, str]:
     """
     Advances sequentially and extracts path pairs from the underlying annotation records.
+    Malformed rows holding fewer than two columns are skipped instead of
+    aborting the walk, and the loop keeps the walk flat rather than recursive.
     :return: Dictionary object referencing both absolute and relative filesystem paths.
     :raises StopIteration: Signifies that file row processing targets have been fully exhausted.
     """
-    try:
-      row: List[str] = next(self._csv_reader)
+    while True:
+      try:
+        row: List[str] = next(self._csv_reader)
+      except StopIteration:
+        self.close()
+        raise StopIteration
+
       if len(row) < 2:
-        return self.__next__()
+        continue
 
       return {
         "absolute_path": row[0].strip(),
         "relative_path": row[1].strip()
       }
-    except StopIteration:
+
+  def close(self) -> None:
+    """
+    Releases the annotation file handle. Safe to call more than once.
+    """
+    if not self._file_stream.closed:
       self._file_stream.close()
-      raise StopIteration
+
+  def __enter__(self) -> 'CoverPathIterator':
+    """
+    Enters the context manager protocol around the annotation file handle.
+    :return: Current CoverPathIterator object context.
+    """
+    return self
+
+  def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> None:
+    """
+    Closes the annotation file handle when leaving the context manager block.
+    """
+    self.close()
